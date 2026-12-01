@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: 0BSD */
 
-use std::env;
-mod common;
+use std::{env, error::Error};
 mod aoc2020;
 mod aoc2024;
+mod aoc2026;
+mod common;
 
 use crate::common::Part;
 
-fn main() {
+fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
     let day = &args[1];
     match day.as_str() {
@@ -43,6 +44,10 @@ fn main() {
         "24day11p2" => aoc2024::day11::main(Part::Two),
         "24day12p1" => aoc2024::day12::main(Part::One),
         "24day12p2" => aoc2024::day12::main(Part::Two),
-        _         => println!("Non-existent day.")
+        "26day01p1" => aoc2026::day01::main(Part::One)?,
+        "26day01p2" => aoc2026::day01::main(Part::Two)?,
+        _ => println!("Non-existent day."),
     }
+
+    Ok(())
 }
