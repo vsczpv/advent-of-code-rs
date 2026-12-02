@@ -46,6 +46,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "24day12p2" => aoc2024::day12::main(Part::Two),
         "26day01p1" => aoc2026::day01::main(Part::One)?,
         "26day01p2" => aoc2026::day01::main(Part::Two)?,
+        "26day02p1" => aoc2026::day02::main(Part::One),
+        "26day02p2" => aoc2026::day02::main(Part::Two),
         _ => println!("Non-existent day."),
     }
 
