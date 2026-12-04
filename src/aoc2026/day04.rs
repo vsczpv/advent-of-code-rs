@@ -1,7 +1,5 @@
 /* SPDX-License-Identifier: 0BSD */
 
-use std::{collections::HashMap, io::Write};
-
 use crate::common::Part;
 
 // static PATH: &str = "testdata/t26day04.txt";
@@ -20,8 +18,8 @@ fn color_to_index(color: char) -> Option<i32> {
     }
 }
 
-fn parsefile(input: String) -> HashMap<Vec<Option<i32>>, i32> {
-    let mut res = HashMap::new();
+fn parsefile(input: String, part: Part) -> Vec<Vec<Option<i32>>> {
+    let mut res = vec![];
     for line in input.lines() {
         if line == "\n" {
             continue;
@@ -30,85 +28,67 @@ fn parsefile(input: String) -> HashMap<Vec<Option<i32>>, i32> {
         for c in line.chars() {
             v.push(color_to_index(c));
         }
-        res.entry(v).and_modify(|c| *c += 1).or_insert(1);
+        res.push(v);
     }
-    res
-}
-
-enum Triviality {
-    AllNone,
-    AllSame,
-    NonTrivial,
-}
-
-fn triviality_check(code: &Vec<Option<i32>>) -> Triviality {
-    use Triviality::*;
-    let mut memory = None;
-    for item in code {
-        if let Some(curr) = memory {
-            if let Some(val) = *item
-                && val != curr
-            {
-                return NonTrivial;
-            }
-        } else {
-            if item.is_some() {
-                memory = *item;
-            }
-        }
-    }
-    match memory {
-        Some(_) => AllSame,
-        None => AllNone,
+    match part {
+        Part::One => res,
+        Part::Two => vec![res.iter().cloned().flatten().collect()],
     }
 }
 
-fn bruteforce(code: &Vec<Option<i32>>) -> usize {
-    for len in 1..=code.len() {
-        let mut pattern = vec![0i32; len];
-        for combination in 0..(6usize.pow(len as u32)) {
-            'attempt: for slot in 0..len {
-                pattern[slot] = (combination as i32 / (6i32.pow(slot as u32)).max(1)) % 6;
-                let generated = Vec::from_iter(
-                    std::iter::successors(Some(0), |x| Some(*x + 1))
-                        .take(code.len())
-                        .map(|i| pattern[i % pattern.len()]),
-                );
-                for (a, b) in code.iter().zip(generated.iter()) {
-                    if let Some(a) = a {
-                        if *a != *b {
-                            continue 'attempt;
-                        }
-                    }
+fn buckets(code: &Vec<Option<i32>>) -> usize {
+    let dc = {
+        let mut colors = [false; 6];
+
+        code.iter().for_each(|c| {
+            c.inspect(|c| colors[*c as usize] = true);
+        });
+
+        colors
+            .iter()
+            .map(|c| *c as i32)
+            .reduce(|a, b| a + b)
+            .unwrap() as usize
+    };
+    'next: for len in dc..=code.len() {
+        let mut buckets = vec![None; len];
+        for (i, c) in code.iter().enumerate() {
+            if let Some(c) = *c {
+                let refr = &mut buckets[i % len];
+                if let Some(o) = *refr
+                    && o != c
+                {
+                    continue 'next;
+                } else {
+                    *refr = Some(c);
                 }
-                return len;
             }
         }
+        return len;
     }
     panic!()
 }
 
-fn correct(code: &Vec<Option<i32>>) -> usize {
-    match triviality_check(code) {
-        Triviality::AllNone | Triviality::AllSame => return 1,
-        Triviality::NonTrivial => bruteforce(code),
+fn count(code: &Vec<Option<i32>>) -> usize {
+    let trivial = code
+        .iter()
+        .map(|i| i.is_some())
+        .reduce(|a, b| a || b)
+        .unwrap();
+    match trivial {
+        false => return 1,
+        true => buckets(code),
     }
 }
 
-pub fn main(_part: Part) {
+pub fn main(part: Part) {
     let file = std::fs::read_to_string(PATH).expect(format!("Error: {} missing!", PATH).as_str());
-    let file = parsefile(file);
+    let file = parsefile(file, part);
 
     let mut sum = 0;
-    for (i, (barcode, times)) in file.iter().enumerate() {
-        sum += correct(barcode) * (*times as usize);
-        if i % 128 == 0 {
-            print!(
-                "progress: {:03.02}%\r",
-                (i as f32 / file.len() as f32) * 100f32
-            );
-            std::io::stdout().flush().unwrap();
-        }
+    for barcode in file.iter() {
+        sum += count(barcode);
     }
-    println!("\n{sum}\n");
+
+    println!("{sum}");
 }
