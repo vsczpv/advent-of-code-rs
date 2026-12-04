@@ -50,6 +50,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         "26day02p2" => aoc2026::day02::main(Part::Two),
         "26day03p1" => aoc2026::day03::main(Part::One),
         "26day03p2" => aoc2026::day03::main(Part::Two),
+        "26day04p1" => aoc2026::day04::main(Part::One),
+        "26day04p2" => aoc2026::day04::main(Part::Two),
         _ => println!("Non-existent day."),
     }
 
